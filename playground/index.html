@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Tapes</title>
+<meta name="claude:search" content="A design playground for Family Tapes, a weekly family voice-tape app. Join with a family code, ask questions, record answers with a live waveform, and play released tapes on a cassette deck. Runs on sample data in the browser.">
+<meta name="description" content="A weekly cassette tape of your family's voices. Ask each other questions, record answers, and release the tape together.">
+<meta name="theme-color" content="#f3eadb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f3eadb;
+  --paper-2: #fbf6ec;
+  --ink: #2b2118;
+  --ink-2: #6b5a4a;
+  --accent: #c9521f;
+  --accent-soft: #f2c9a8;
+  --line: #d9c8ad;
+  --shell: #2b2118;
+  --mono: 'Space Mono', ui-monospace, monospace;
+  --serif: 'Fraunces', Georgia, serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.5;
+  background-image: radial-gradient(rgba(43,33,24,.05) 1px, transparent 1px);
+  background-size: 4px 4px;
+  min-height: 100vh;
+}
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; max-width: 760px; margin: 0 auto; flex-wrap: wrap; }
+.brand { font-family: var(--serif); font-weight: 800; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.who { font-size: 13px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+.link { background: none; border: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; padding: 4px; }
+.tabs { display: flex; gap: 8px; max-width: 760px; margin: 0 auto; padding: 0 20px 8px; }
+.tab { flex: 1; padding: 12px; border: 2px solid var(--ink); background: var(--paper-2); font: inherit; font-weight: 700; border-radius: 10px; cursor: pointer; color: var(--ink); }
+.tab.on { background: var(--ink); color: var(--paper); }
+main { max-width: 760px; margin: 0 auto; padding: 12px 20px 80px; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--serif); font-weight: 800; font-size: clamp(28px, 5vw, 40px); line-height: 1.1; margin: 0 0 8px; }
+h3 { font-family: var(--serif); font-weight: 600; font-size: 18px; line-height: 1.25; margin: 0; }
+.lede { color: var(--ink-2); margin: 0; }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--accent); margin: 0 0 4px; font-weight: 700; }
+.muted { color: var(--ink-2); font-size: 13px; }
+.empty { text-align: center; color: var(--ink-2); padding: 24px; border: 2px dashed var(--line); border-radius: 14px; }
+.card { background: var(--paper-2); border: 2px solid var(--ink); border-radius: 12px; padding: 14px 16px; box-shadow: 3px 3px 0 var(--ink); }
+.form { display: flex; flex-direction: column; gap: 14px; }
+label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 13px; }
+input, textarea { font: inherit; font-weight: 400; font-size: 16px; padding: 12px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); resize: vertical; }
+input:focus, textarea:focus, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hint { font-size: 12px; color: var(--ink-2); margin: 0; }
+.btn { font: inherit; font-weight: 700; padding: 12px 16px; min-height: 46px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper-2); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
+.btn:disabled { opacity: .6; cursor: wait; }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--ink); }
+.btn.rec { color: var(--accent); width: 100%; }
+.btn.file { font-size: 14px; min-height: 40px; padding: 8px 12px; }
+
+/* cassette */
+.cassette { width: 220px; aspect-ratio: 1.6; background: var(--shell); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 4px 4px 0 var(--accent); flex-shrink: 0; }
+.cassette.big { width: min(300px, 80vw); }
+.cassette .label { background: var(--accent); border-radius: 6px; padding: 6px 10px; display: flex; flex-direction: column; color: #fff; background-image: repeating-linear-gradient(transparent 0 15px, rgba(255,255,255,.25) 15px 16px); }
+.cassette .l1 { font-family: var(--serif); font-weight: 800; font-size: 18px; line-height: 1.2; }
+.cassette .l2 { font-size: 11px; opacity: .95; }
+.cassette .window { flex: 1; background: #3d3127; border-radius: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 14%; position: relative; }
+.cassette .tape-line { position: absolute; left: 28%; right: 28%; top: 50%; height: 30%; transform: translateY(-50%); background: #5a3d2a; border-radius: 4px; }
+.cassette .reel { width: 26%; aspect-ratio: 1; border-radius: 50%; position: relative; z-index: 1;
+  background: radial-gradient(circle, var(--shell) 0 22%, transparent 23%), conic-gradient(var(--paper) 0 20deg, #cdbfa8 20deg 60deg, var(--paper) 60deg 140deg, #cdbfa8 140deg 180deg, var(--paper) 180deg 260deg, #cdbfa8 260deg 300deg, var(--paper) 300deg); }
+.cassette.spin .reel { animation: spin 1.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.join { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; padding-top: 12px; }
+.hero { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+.hero > div:last-child { flex: 1 1 260px; }
+
+.library { border: 2px dashed var(--line); border-radius: 10px; padding: 10px 12px; }
+.library summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--accent); }
+.lib-theme { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.lib-name { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-2); }
+.lib-q { text-align: left; font: inherit; font-size: 14px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; }
+.lib-q:hover { border-color: var(--ink); }
+.photo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.photo-preview { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 2px solid var(--ink); }
+
+.questions { display: flex; flex-direction: column; gap: 12px; }
+.q { display: flex; flex-direction: column; gap: 8px; }
+.track { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 700; }
+.photo-btn { position: relative; display: block; width: 100%; padding: 0; border: 2px solid var(--ink); border-radius: 10px; background: #e9dfcf; cursor: zoom-in; overflow: hidden; }
+.q-photo { display: block; width: 100%; max-height: 220px; object-fit: contain; }
+.expand { position: absolute; right: 8px; bottom: 8px; background: var(--ink); color: var(--paper); font: inherit; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
+.lightbox { position: fixed; inset: 0; background: rgba(20,14,10,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; z-index: 20; cursor: zoom-out; }
+.lightbox img { max-width: 100%; max-height: 82vh; object-fit: contain; border-radius: 8px; }
+.rec-live { display: flex; flex-direction: column; gap: 8px; }
+.wave { width: 100%; height: 56px; background: #fff; border: 1.5px solid var(--ink); border-radius: 8px; }
+.code-row { display: flex; gap: 8px; }
+.code-row input { flex: 1; min-width: 0; }
+.btn.small { min-height: 44px; padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12px; padding: 4px 10px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--accent-soft); }
+.done { margin: 0; font-size: 13px; padding: 10px 12px; background: #fff; border-radius: 8px; border: 1.5px dashed var(--ink); }
+.rec-row { display: flex; align-items: center; gap: 12px; }
+.rec-row.wrap { flex-wrap: wrap; }
+.rec-row audio { flex: 1 1 220px; min-width: 0; }
+.timer { flex: 1; font-weight: 700; }
+.pulse { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+
+.release { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: space-between; background: var(--accent-soft); }
+.release > div { flex: 1 1 260px; }
+
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }
+.shelf-item { background: none; border: none; padding: 0; cursor: pointer; text-align: left; transition: transform .15s; }
+.shelf-item:hover { transform: translateY(-4px) rotate(-1deg); }
+.shelf-item .cassette { width: 100%; }
+
+.back { background: none; border: none; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; align-self: flex-start; padding: 6px 0; }
+.deck { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0; }
+.now { margin: 0; text-align: center; color: var(--ink-2); font-size: 14px; max-width: 480px; }
+.answer { display: flex; align-items: center; gap: 10px; border-top: 1.5px dashed var(--line); padding-top: 6px; }
+.play { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); font-size: 14px; cursor: pointer; color: var(--ink); flex-shrink: 0; }
+.play.on { background: var(--accent); color: #fff; }
+.who-name { flex: 1; font-weight: 700; }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 10px; font-size: 14px; z-index: 10; max-width: 90vw; }
+
+.pg-banner{max-width:760px;margin:12px auto 0;padding:8px 20px;font-size:12px;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<p class="pg-banner">Design playground · sample family, nothing is saved · use family code <b>DEMO</b> to see sample tapes</p>
+<header class="top">
+  <div class="brand"><span class="dot"></span>Family Tapes</div>
+  <div id="who" class="who"></div>
+</header>
+<nav id="tabs" class="tabs" hidden>
+  <button data-view="week" class="tab">This week</button>
+  <button data-view="shelf" class="tab">Shelf</button>
+</nav>
+<main id="app"></main>
+<audio id="player" preload="none"></audio>
+<script type="module">
+// Playground stand-in for Supabase: same calls, sample data kept in memory.
+const safeLS = (() => {
+  const mem = {};
+  try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; }
+  catch { return { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } }; }
+})();
+
+function makeWav(seconds, notes) {
+  const rate = 22050, n = Math.floor(seconds * rate);
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const t = i / rate, f = notes[Math.floor(t / (seconds / notes.length)) % notes.length];
+    const env = Math.min(1, t * 8) * Math.min(1, (seconds - t) * 4);
+    v.setInt16(44 + i * 2, Math.sin(2 * Math.PI * f * t) * 6000 * env, true);
+  }
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+
+const PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#d8c3a0"/><rect x="0" y="190" width="400" height="110" fill="#b48e62"/><circle cx="320" cy="70" r="34" fill="#f4dca8"/><rect x="70" y="110" width="120" height="90" fill="#8a5a3c"/><polygon points="60,112 130,60 200,112" fill="#6e3f2a"/><rect x="115" y="150" width="30" height="50" fill="#3d2618"/><circle cx="250" cy="170" r="16" fill="#5b3a2a"/><rect x="236" y="186" width="28" height="44" rx="10" fill="#c9521f"/><text x="200" y="285" font-family="monospace" font-size="14" text-anchor="middle" fill="#3d2618">sample photo</text></svg>`);
+
+const t0 = Date.parse('2026-11-30T12:00:00Z');
+const at = (min) => new Date(t0 + min * 60000).toISOString();
+const files = {
+  'DEMO/photos/house.svg': PHOTO,
+  a1: makeWav(4, [262, 330, 392]), a2: makeWav(3, [294, 370]), a3: makeWav(5, [220, 277, 330, 277]),
+  a4: makeWav(3, [349, 440]), a5: makeWav(4, [196, 247, 294]), a6: makeWav(3, [330, 262]),
+};
+const DB = {
+  tapes: [
+    { id: 't1', family_code: 'DEMO', number: 1, released_at: '2026-12-07T23:00:00Z', created_at: at(0) },
+    { id: 't2', family_code: 'DEMO', number: 2, released_at: null, created_at: at(10000) },
+  ],
+  questions: [
+    { id: 'q1', family_code: 'DEMO', tape_id: 't1', asked_by: 'Anu', text: 'How did you two meet?', photo_path: null, created_at: at(1) },
+    { id: 'q2', family_code: 'DEMO', tape_id: 't1', asked_by: 'Ravi', text: "What's a song you can't stop listening to?", photo_path: null, created_at: at(2) },
+    { id: 'q3', family_code: 'DEMO', tape_id: 't1', asked_by: 'Meera', text: 'Tell us about the house you grew up in.', photo_path: 'DEMO/photos/house.svg', created_at: at(3) },
+    { id: 'q4', family_code: 'DEMO', tape_id: 't2', asked_by: 'Anu', text: 'What were you thinking about when you were my age?', photo_path: null, created_at: at(10001) },
+    { id: 'q5', family_code: 'DEMO', tape_id: 't2', asked_by: 'Meera', text: 'Can you tell us some stories from this birthday?', photo_path: 'DEMO/photos/house.svg', created_at: at(10002) },
+  ],
+  answers: [
+    { id: 'x1', family_code: 'DEMO', tape_id: 't1', question_id: 'q1', name: 'Meera', audio_path: 'a1', seconds: 254, created_at: at(4) },
+    { id: 'x2', family_code: 'DEMO', tape_id: 't1', question_id: 'q1', name: 'Ravi', audio_path: 'a2', seconds: 131, created_at: at(5) },
+    { id: 'x3', family_code: 'DEMO', tape_id: 't1', question_id: 'q2', name: 'Kiran', audio_path: 'a3', seconds: 48, created_at: at(6) },
+    { id: 'x4', family_code: 'DEMO', tape_id: 't1', question_id: 'q2', name: 'Meera', audio_path: 'a4', seconds: 75, created_at: at(7) },
+    { id: 'x5', family_code: 'DEMO', tape_id: 't1', question_id: 'q3', name: 'Ravi', audio_path: 'a5', seconds: 312, created_at: at(8) },
+    { id: 'x6', family_code: 'DEMO', tape_id: 't2', question_id: 'q4', name: 'Ravi', audio_path: 'a6', seconds: 96, created_at: at(10003) },
+  ],
+};
+
+function query(table) {
+  const filters = [];
+  let ord = null, lim = null, single = false, op = 'select', payload = null;
+  const run = () => {
+    const T = DB[table];
+    if (op === 'insert') {
+      const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), released_at: null, photo_path: null, ...payload };
+      T.push(row);
+      return { data: single ? row : [row], error: null };
+    }
+    let r = T.filter((x) => filters.every((f) => f(x)));
+    if (op === 'update') { r.forEach((x) => Object.assign(x, payload)); return { data: r, error: null }; }
+    if (ord) r = [...r].sort((a, b) => (a[ord[0]] > b[ord[0]] ? 1 : a[ord[0]] < b[ord[0]] ? -1 : 0) * (ord[1] ? 1 : -1));
+    if (lim != null) r = r.slice(0, lim);
+    return single ? { data: r[0] ?? null, error: r[0] ? null : new Error('Not found') } : { data: r, error: null };
+  };
+  const b = {
+    select: () => b,
+    eq: (k, v) => (filters.push((r) => r[k] === v), b),
+    is: (k, v) => (filters.push((r) => (r[k] ?? null) === v), b),
+    not: (k) => (filters.push((r) => (r[k] ?? null) !== null), b),
+    order: (k, o) => ((ord = [k, !o || o.ascending !== false]), b),
+    limit: (n) => ((lim = n), b),
+    single: () => ((single = true), b),
+    insert: (obj) => ((op = 'insert'), (payload = obj), b),
+    update: (obj) => ((op = 'update'), (payload = obj), b),
+    then: (res) => { try { res(run()); } catch (e) { res({ data: null, error: e }); } },
+  };
+  return b;
+}
+
+const sb = {
+  from: query,
+  storage: { from: () => ({
+    upload: async (path, blob) => { files[path] = URL.createObjectURL(blob); return { data: { path }, error: null }; },
+    getPublicUrl: (path) => ({ data: { publicUrl: files[path] || '' } }),
+  }) },
+  channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },
+  removeChannel: () => {},
+};
+
+// The viewer's frame blocks the microphone, so recording falls back to a simulated voice.
+async function getMic() {
+  try { return await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), gain = ctx.createGain(), dest = ctx.createMediaStreamDestination();
+    osc.frequency.value = 180; osc.connect(gain).connect(dest); osc.start();
+    const wobble = setInterval(() => { gain.gain.value = Math.random() < 0.25 ? 0.02 : 0.2 + Math.random() * 0.8; osc.frequency.value = 140 + Math.random() * 120; }, 120);
+    const stream = dest.stream;
+    const tr = stream.getAudioTracks()[0], stop = tr.stop.bind(tr);
+    tr.stop = () => { clearInterval(wobble); osc.stop(); ctx.close(); stop(); };
+    return stream;
+  }
+}
+
+
+const app = document.getElementById('app');
+const player = document.getElementById('player');
+const tabs = document.getElementById('tabs');
+const whoEl = document.getElementById('who');
+
+let me = JSON.parse(safeLS.getItem('ft_me') || 'null');
+let view = 'week';
+let openTapeId = null;
+let channel = null;
+const rec = { qid: null, mr: null, chunks: [], blob: null, url: null, start: 0, seconds: 0, timer: null, state: 'idle' };
+
+const LIBRARY = [
+  ['Growing up', ['What did your street look like when you were ten?', 'What games did you play as a kid?', 'Tell us about the house you grew up in.']],
+  ['At my age', ['What were you thinking about when you were my age?', 'What was your first job, and what did it teach you?', 'What scared you most when you were in your twenties?']],
+  ['Love and family', ['How did you two meet?', 'What do you remember about the day I was born?', 'What family tradition do you hope we keep?']],
+  ['Wishes and advice', ["What's a wish you have for each of us as we grow older?", 'What do you wish someone had told you at 25?', "What's something you're proud of that we might not know?"]],
+  ['This week', ['What made you laugh this week?', "What's a song you can't stop listening to?", "What's something small you're grateful for right now?"]],
+];
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (s) => `${Math.floor((s || 0) / 60)}:${String((s || 0) % 60).padStart(2, '0')}`;
+const audioUrl = (path) => sb.storage.from('answers').getPublicUrl(path).data.publicUrl;
+const fail = (e) => { console.error(e); toast(e.message || 'Something went wrong'); };
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+function cassette(label, sub, big = false, spinning = false) {
+  return `<div class="cassette ${big ? 'big' : ''} ${spinning ? 'spin' : ''}">
+    <div class="label"><span class="l1">${esc(label)}</span><span class="l2">${esc(sub)}</span></div>
+    <div class="window"><span class="reel"></span><span class="tape-line"></span><span class="reel"></span></div>
+  </div>`;
+}
+
+// ---------- data ----------
+async function currentTape() {
+  const { data, error } = await sb.from('tapes').select('*').eq('family_code', me.code).is('released_at', null).order('number', { ascending: false }).limit(1);
+  if (error) throw error;
+  if (data.length) return data[0];
+  const { data: last } = await sb.from('tapes').select('number').eq('family_code', me.code).order('number', { ascending: false }).limit(1);
+  const number = last && last.length ? last[0].number + 1 : 1;
+  const { data: created, error: e2 } = await sb.from('tapes').insert({ family_code: me.code, number }).select().single();
+  if (e2) throw e2;
+  return created;
+}
+
+async function tapeContents(tapeId) {
+  const [q, a] = await Promise.all([
+    sb.from('questions').select('*').eq('tape_id', tapeId).order('created_at'),
+    sb.from('answers').select('*').eq('tape_id', tapeId).order('created_at'),
+  ]);
+  if (q.error) throw q.error;
+  if (a.error) throw a.error;
+  return { questions: q.data, answers: a.data };
+}
+
+// ---------- views ----------
+function renderJoin() {
+  tabs.hidden = true;
+  whoEl.innerHTML = '';
+  app.innerHTML = `
+  <section class="join">
+    ${cassette('Family Tapes', 'side A', true)}
+    <h1>Your family's voices, one tape a week.</h1>
+    <p class="lede">Ask each other the questions you never get to on calls. Everyone records an answer. On release day, the tape drops for the whole family.</p>
+    <form id="joinForm" class="card form">
+      <label>Family code<span class="code-row"><input name="code" id="codeInput" required placeholder="e.g. DAS-TAPES-4821" autocomplete="off"><button type="button" class="btn small" id="genCode">Make me a code</button></span></label>
+      <label>Your name<input name="name" required placeholder="Your first name" autocomplete="off"></label>
+      <button class="btn primary">Join the family</button>
+      <p class="hint">Starting a new family? Make a code and share it with them. Joining one? Type the code they sent you. Everyone with the same code shares the same tapes.</p>
+    </form>
+  </section>`;
+  document.getElementById('genCode').onclick = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    document.getElementById('codeInput').value = `TAPE-${part()}-${part()}`;
+  };
+  document.getElementById('joinForm').onsubmit = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    me = { code: f.get('code').trim().toUpperCase(), name: f.get('name').trim() };
+    safeLS.setItem('ft_me', JSON.stringify(me));
+    start();
+  };
+}
+
+async function renderWeek() {
+  const tape = await currentTape();
+  const { questions, answers } = await tapeContents(tape.id);
+  const byQ = (qid) => answers.filter((a) => a.question_id === qid);
+  const total = answers.length;
+  app.innerHTML = `
+  <section class="hero">
+    ${cassette(`Tape #${tape.number}`, 'recording now', true)}
+    <div>
+      <p class="eyebrow">This week</p>
+      <h1>Tape #${tape.number} is recording</h1>
+      <p class="lede">${questions.length} question${questions.length === 1 ? '' : 's'} · ${total} answer${total === 1 ? '' : 's'} in. Nobody hears anything until the tape is released.</p>
+    </div>
+  </section>
+
+  <form id="askForm" class="card form ask">
+    <label>Ask the family a question<textarea name="text" id="askText" rows="2" required placeholder="What were you thinking about when you were my age?"></textarea></label>
+    <details class="library">
+      <summary>Need an idea? Open the question library</summary>
+      ${LIBRARY.map(([theme, qs]) => `<div class="lib-theme"><p class="lib-name">${esc(theme)}</p>
+        ${qs.map((q) => `<button type="button" class="lib-q" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`).join('')}
+    </details>
+    <div class="photo-row">
+      <label class="btn file">Add a photo<input type="file" name="photo" id="askPhoto" accept="image/*" hidden></label>
+      <img id="photoPreview" class="photo-preview" alt="Photo to ask about" hidden>
+      <span class="muted" id="photoHint">Optional: ask about a photo</span>
+    </div>
+    <button class="btn primary" id="askBtn">Add to this week's tape</button>
+  </form>
+
+  <section class="questions">
+    ${questions.length === 0 ? `<p class="empty">No questions yet. Ask the first one.</p>` : ''}
+    ${questions.map((q, i) => {
+      const ans = byQ(q.id);
+      const mine = ans.find((a) => a.name === me.name);
+      return `<article class="card q">
+        <p class="track">Track ${i + 1} · asked by ${esc(q.asked_by)}</p>
+        <h3>${esc(q.text)}</h3>
+        ${q.photo_path ? `<button type="button" class="photo-btn" data-full="${esc(audioUrl(q.photo_path))}" aria-label="View the full photo"><img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy"><span class="expand">Tap to view full photo</span></button>` : ''}
+        <div class="chips">${ans.length ? ans.map((a) => `<span class="chip">${esc(a.name)} answered</span>`).join('') : '<span class="muted">No answers yet</span>'}</div>
+        ${mine ? `<p class="done">Your answer is saved (${fmt(mine.seconds)}). Everyone hears it when the tape is released.</p>`
+          : `<div class="recorder" data-q="${q.id}">${recorderUI(q.id)}</div>`}
+      </article>`;
+    }).join('')}
+  </section>
+
+  ${questions.length ? `<section class="release card">
+    <div><h3>Release Tape #${tape.number}</h3><p class="muted">In the real app this happens every Sunday evening. For now, press it when everyone's in.</p></div>
+    <button id="releaseBtn" class="btn primary">Release to the family</button>
+  </section>` : ''}`;
+
+  const askText = document.getElementById('askText');
+  app.querySelectorAll('.lib-q').forEach((b) => (b.onclick = () => {
+    askText.value = b.dataset.q;
+    b.closest('details').open = false;
+    askText.focus();
+  }));
+  const photoInput = document.getElementById('askPhoto');
+  photoInput.onchange = () => {
+    const f = photoInput.files[0];
+    const img = document.getElementById('photoPreview');
+    if (!f) { img.hidden = true; return; }
+    img.src = URL.createObjectURL(f);
+    img.hidden = false;
+    document.getElementById('photoHint').textContent = f.name;
+  };
+  document.getElementById('askForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const text = askText.value.trim();
+    if (!text) return;
+    const btn = document.getElementById('askBtn');
+    btn.disabled = true;
+    btn.textContent = 'Adding…';
+    let photo_path = null;
+    const f = photoInput.files[0];
+    if (f) {
+      const ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+      photo_path = `${me.code}/photos/${crypto.randomUUID()}.${ext}`;
+      const up = await sb.storage.from('answers').upload(photo_path, f, { contentType: f.type || 'image/jpeg' });
+      if (up.error) { btn.disabled = false; btn.textContent = "Add to this week's tape"; return fail(up.error); }
+    }
+    const { error } = await sb.from('questions').insert({ family_code: me.code, tape_id: tape.id, asked_by: me.name, text, photo_path });
+    if (error) return fail(error);
+    renderWeek().catch(fail);
+  };
+  const rb = document.getElementById('releaseBtn');
+  if (rb) rb.onclick = async () => {
+    rb.disabled = true;
+    const { error } = await sb.from('tapes').update({ released_at: new Date().toISOString() }).eq('id', tape.id);
+    if (error) return fail(error);
+    await currentTape();
+    openTapeId = tape.id;
+    setView('tape');
+    toast(`Tape #${tape.number} is out`);
+  };
+  bindRecorders(tape.id);
+}
+
+function recorderUI(qid) {
+  const active = rec.qid === qid;
+  if (!active || rec.state === 'idle') return `<button class="btn rec" data-act="start">● Record my answer</button>`;
+  if (rec.state === 'recording') return `<div class="rec-live"><canvas class="wave" width="640" height="72" aria-label="Live voice level"></canvas><div class="rec-row"><span class="pulse"></span><span class="timer">Recording ${fmt(rec.seconds)}</span><button class="btn" data-act="stop">Stop</button></div></div>`;
+  return `<div class="rec-row wrap">
+    <audio controls src="${rec.url}"></audio>
+    <button class="btn" data-act="start">Re-record</button>
+    <button class="btn primary" data-act="send">Add my answer</button>
+  </div>`;
+}
+
+function refreshRecorder(qid) {
+  const el = document.querySelector(`.recorder[data-q="${qid}"]`);
+  if (el) el.innerHTML = recorderUI(qid);
+}
+
+function bindRecorders(tapeId) {
+  app.querySelectorAll('.recorder').forEach((el) => {
+    el.onclick = async (e) => {
+      const act = e.target.closest('[data-act]')?.dataset.act;
+      if (!act) return;
+      const qid = el.dataset.q;
+      if (act === 'start') startRec(qid).catch(fail);
+      if (act === 'stop') stopRec();
+      if (act === 'send') sendRec(tapeId).catch(fail);
+    };
+  });
+}
+
+function pickMime() {
+  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+  return types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+}
+
+async function startRec(qid) {
+  if (rec.mr && rec.state === 'recording') stopRec();
+  const prev = rec.qid;
+  const stream = await getMic();
+  const mime = pickMime();
+  rec.mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  Object.assign(rec, { qid, chunks: [], blob: null, url: null, start: Date.now(), seconds: 0, state: 'recording' });
+  rec.mr.ondataavailable = (e) => e.data.size && rec.chunks.push(e.data);
+  rec.mr.onstop = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    if (rec.ctx) { rec.ctx.close(); rec.ctx = null; }
+    rec.blob = new Blob(rec.chunks, { type: rec.mr.mimeType || 'audio/webm' });
+    rec.url = URL.createObjectURL(rec.blob);
+    rec.state = 'ready';
+    refreshRecorder(rec.qid);
+  };
+  rec.mr.start();
+  startWave(stream);
+  clearInterval(rec.timer);
+  rec.timer = setInterval(() => { rec.seconds = Math.round((Date.now() - rec.start) / 1000); const t = document.querySelector('.recorder .timer'); if (t) t.textContent = `Recording ${fmt(rec.seconds)}`; }, 500);
+  if (prev && prev !== qid) refreshRecorder(prev);
+  refreshRecorder(qid);
+}
+
+function startWave(stream) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const data = new Uint8Array(analyser.fftSize);
+    const history = [];
+    rec.ctx = ctx;
+    const draw = () => {
+      if (rec.state !== 'recording') return;
+      const c = document.querySelector('.recorder canvas.wave');
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
+      history.push(Math.min(1, Math.sqrt(sum / data.length) * 4));
+      if (c) {
+        const g = c.getContext('2d');
+        const bars = 64, bw = c.width / bars;
+        while (history.length > bars) history.shift();
+        g.clearRect(0, 0, c.width, c.height);
+        g.fillStyle = '#c9521f';
+        history.forEach((lvl, i) => {
+          const h = Math.max(4, lvl * c.height);
+          const x = c.width - (history.length - i) * bw;
+          g.fillRect(x + 2, (c.height - h) / 2, bw - 4, h);
+        });
+      }
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  } catch (e) { console.warn('wave', e); }
+}
+
+function stopRec() {
+  clearInterval(rec.timer);
+  rec.seconds = Math.max(1, Math.round((Date.now() - rec.start) / 1000));
+  if (rec.mr && rec.mr.state !== 'inactive') rec.mr.stop();
+}
+
+async function sendRec(tapeId) {
+  const btn = document.querySelector('.recorder [data-act="send"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  const type = rec.blob.type || 'audio/webm';
+  const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+  const path = `${me.code}/${tapeId}/${crypto.randomUUID()}.${ext}`;
+  const up = await sb.storage.from('answers').upload(path, rec.blob, { contentType: type });
+  if (up.error) throw up.error;
+  const { error } = await sb.from('answers').insert({ family_code: me.code, tape_id: tapeId, question_id: rec.qid, name: me.name, audio_path: path, seconds: rec.seconds });
+  if (error) throw error;
+  Object.assign(rec, { qid: null, mr: null, chunks: [], blob: null, url: null, state: 'idle' });
+  toast('Saved. Everyone hears it when the tape is released.');
+  renderWeek().catch(fail);
+}
+
+async function renderShelf() {
+  const { data: tapes, error } = await sb.from('tapes').select('*').eq('family_code', me.code).not('released_at', 'is', null).order('number', { ascending: false });
+  if (error) throw error;
+  app.innerHTML = `
+  <section class="shelf-head"><p class="eyebrow">Shelf</p><h1>Every tape your family has made</h1></section>
+  ${tapes.length === 0 ? `<p class="empty">No tapes released yet. Record this week's, then release it.</p>` : ''}
+  <section class="shelf">
+    ${tapes.map((t) => `<button class="shelf-item" data-tape="${t.id}">
+      ${cassette(`Tape #${t.number}`, new Date(t.released_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }))}
+    </button>`).join('')}
+  </section>`;
+  app.querySelectorAll('[data-tape]').forEach((b) => (b.onclick = () => { openTapeId = b.dataset.tape; setView('tape'); }));
+}
+
+async function renderTape() {
+  const { data: tape, error } = await sb.from('tapes').select('*').eq('id', openTapeId).single();
+  if (error) throw error;
+  const { questions, answers } = await tapeContents(tape.id);
+  const date = new Date(tape.released_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+  app.innerHTML = `
+  <button class="back" id="backBtn">← Shelf</button>
+  <section class="deck">
+    <div id="deckCassette">${cassette(`Tape #${tape.number}`, date, true)}</div>
+    <p id="nowPlaying" class="now">Press play on any answer</p>
+  </section>
+  <section class="questions">
+    ${questions.map((q, i) => {
+      const ans = answers.filter((a) => a.question_id === q.id);
+      return `<article class="card q">
+        <p class="track">Track ${i + 1} · asked by ${esc(q.asked_by)}</p>
+        <h3>${esc(q.text)}</h3>
+        ${q.photo_path ? `<button type="button" class="photo-btn" data-full="${esc(audioUrl(q.photo_path))}" aria-label="View the full photo"><img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy"><span class="expand">Tap to view full photo</span></button>` : ''}
+        ${ans.length ? ans.map((a) => `<div class="answer">
+          <button class="play" data-src="${esc(audioUrl(a.audio_path))}" data-who="${esc(a.name)}" data-q="${esc(q.text)}" aria-label="Play ${esc(a.name)}'s answer">▶</button>
+          <span class="who-name">${esc(a.name)}</span><span class="muted">${fmt(a.seconds)}</span>
+        </div>`).join('') : '<p class="muted">Nobody answered this one in time.</p>'}
+      </article>`;
+    }).join('')}
+  </section>`;
+  document.getElementById('backBtn').onclick = () => setView('shelf');
+  app.querySelectorAll('.play').forEach((b) => (b.onclick = () => togglePlay(b)));
+}
+
+function togglePlay(btn) {
+  const playing = btn.classList.contains('on');
+  app.querySelectorAll('.play.on').forEach((p) => { p.classList.remove('on'); p.textContent = '▶'; });
+  const deck = document.querySelector('#deckCassette .cassette');
+  if (playing) { player.pause(); deck?.classList.remove('spin'); return; }
+  player.src = btn.dataset.src;
+  player.play().catch(fail);
+  btn.classList.add('on');
+  btn.textContent = '❚❚';
+  deck?.classList.add('spin');
+  document.getElementById('nowPlaying').textContent = `${btn.dataset.who}: "${btn.dataset.q}"`;
+}
+player.onended = () => {
+  app.querySelectorAll('.play.on').forEach((p) => { p.classList.remove('on'); p.textContent = '▶'; });
+  document.querySelector('#deckCassette .cassette')?.classList.remove('spin');
+};
+
+// ---------- photo viewer ----------
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('.photo-btn');
+  if (!b) return;
+  const box = document.createElement('div');
+  box.className = 'lightbox';
+  box.innerHTML = `<img src="${b.dataset.full}" alt="Full photo"><button class="btn" aria-label="Close photo">Close</button>`;
+  box.onclick = () => box.remove();
+  document.body.appendChild(box);
+});
+
+// ---------- shell ----------
+function setView(v) {
+  if (!me) return renderJoin();
+  view = v;
+  player.pause();
+  tabs.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === (v === 'tape' ? 'shelf' : v)));
+  const r = v === 'week' ? renderWeek : v === 'shelf' ? renderShelf : renderTape;
+  r().catch(fail);
+}
+tabs.onclick = (e) => { const v = e.target.dataset.view; if (v) setView(v); };
+
+let refreshT = null;
+function liveRefresh() {
+  if (rec.state !== 'idle') return; // don't wipe an in-progress recording
+  clearTimeout(refreshT);
+  refreshT = setTimeout(() => { if (view !== 'tape' || player.paused) setView(view); }, 400);
+}
+
+function start() {
+  if (!me) return renderJoin();
+  tabs.hidden = false;
+  whoEl.innerHTML = `<span>${esc(me.name)} · ${esc(me.code)}</span> <button id="switchBtn" class="link">switch</button>`;
+  document.getElementById('switchBtn').onclick = () => { safeLS.removeItem('ft_me'); me = null; if (channel) sb.removeChannel(channel); renderJoin(); };
+  if (channel) sb.removeChannel(channel);
+  channel = sb.channel(`family-${me.code}`);
+  ['tapes', 'questions', 'answers'].forEach((table) =>
+    channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_code=eq.${me.code}` }, liveRefresh));
+  channel.subscribe();
+  setView('week');
+}
+
+start();
+
+</script>
+</body>
+</html>
