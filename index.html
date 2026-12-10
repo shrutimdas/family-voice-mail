@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Tapes</title>
+<meta name="description" content="A weekly cassette tape of your family's voices. Ask each other questions, record answers, and release the tape together.">
+<meta name="theme-color" content="#f3eadb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span>Family Tapes</div>
+  <div id="who" class="who"></div>
+</header>
+<nav id="tabs" class="tabs" hidden>
+  <button data-view="week" class="tab">This week</button>
+  <button data-view="shelf" class="tab">Shelf</button>
+</nav>
+<main id="app"></main>
+<audio id="player" preload="none"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>
