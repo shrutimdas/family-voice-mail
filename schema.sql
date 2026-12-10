@@ -33,6 +33,8 @@ create index if not exists tapes_family on tapes(family_code);
 create index if not exists questions_tape on questions(tape_id);
 create index if not exists answers_tape on answers(tape_id);
 
+grant select, insert, update on tapes, questions, answers to anon;
+
 -- Hackathon demo: open access for the anon key, scoped in the app by family code.
 alter table tapes enable row level security;
 alter table questions enable row level security;
