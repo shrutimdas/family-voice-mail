@@ -73,12 +73,17 @@ function renderJoin() {
     <h1>Your family's voices, one tape a week.</h1>
     <p class="lede">Ask each other the questions you never get to on calls. Everyone records an answer. On release day, the tape drops for the whole family.</p>
     <form id="joinForm" class="card form">
-      <label>Family code<input name="code" required placeholder="e.g. SHARMA-HOME" autocomplete="off"></label>
-      <label>Your name<input name="name" required placeholder="e.g. Mom" autocomplete="off"></label>
+      <label>Family code<span class="code-row"><input name="code" id="codeInput" required placeholder="e.g. DAS-TAPES-4821" autocomplete="off"><button type="button" class="btn small" id="genCode">Make me a code</button></span></label>
+      <label>Your name<input name="name" required placeholder="Your first name" autocomplete="off"></label>
       <button class="btn primary">Join the family</button>
-      <p class="hint">Make up a code and share it with your family. Everyone who uses the same code is on the same tape.</p>
+      <p class="hint">Starting a new family? Make a code and share it with them. Joining one? Type the code they sent you. Everyone with the same code shares the same tapes.</p>
     </form>
   </section>`;
+  document.getElementById('genCode').onclick = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    document.getElementById('codeInput').value = `TAPE-${part()}-${part()}`;
+  };
   document.getElementById('joinForm').onsubmit = (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -99,7 +104,7 @@ async function renderWeek() {
     <div>
       <p class="eyebrow">This week</p>
       <h1>Tape #${tape.number} is recording</h1>
-      <p class="lede">${questions.length} question${questions.length === 1 ? '' : 's'} · ${total} answer${total === 1 ? '' : 's'} sealed. Nobody hears anything until the tape is released.</p>
+      <p class="lede">${questions.length} question${questions.length === 1 ? '' : 's'} · ${total} answer${total === 1 ? '' : 's'} in. Nobody hears anything until the tape is released.</p>
     </div>
   </section>
 
@@ -126,9 +131,9 @@ async function renderWeek() {
       return `<article class="card q">
         <p class="track">Track ${i + 1} · asked by ${esc(q.asked_by)}</p>
         <h3>${esc(q.text)}</h3>
-        ${q.photo_path ? `<img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy">` : ''}
-        <div class="chips">${ans.length ? ans.map((a) => `<span class="chip">${esc(a.name)} · sealed</span>`).join('') : '<span class="muted">No answers yet</span>'}</div>
-        ${mine ? `<p class="done">Your answer is on the tape (${fmt(mine.seconds)}). It stays sealed until release.</p>`
+        ${q.photo_path ? `<button type="button" class="photo-btn" data-full="${esc(audioUrl(q.photo_path))}" aria-label="View the full photo"><img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy"><span class="expand">Tap to view full photo</span></button>` : ''}
+        <div class="chips">${ans.length ? ans.map((a) => `<span class="chip">${esc(a.name)} answered</span>`).join('') : '<span class="muted">No answers yet</span>'}</div>
+        ${mine ? `<p class="done">Your answer is saved (${fmt(mine.seconds)}). Everyone hears it when the tape is released.</p>`
           : `<div class="recorder" data-q="${q.id}">${recorderUI(q.id)}</div>`}
       </article>`;
     }).join('')}
@@ -189,11 +194,11 @@ async function renderWeek() {
 function recorderUI(qid) {
   const active = rec.qid === qid;
   if (!active || rec.state === 'idle') return `<button class="btn rec" data-act="start">● Record my answer</button>`;
-  if (rec.state === 'recording') return `<div class="rec-row"><span class="pulse"></span><span class="timer">Recording ${fmt(rec.seconds)}</span><button class="btn" data-act="stop">Stop</button></div>`;
+  if (rec.state === 'recording') return `<div class="rec-live"><canvas class="wave" width="640" height="72" aria-label="Live voice level"></canvas><div class="rec-row"><span class="pulse"></span><span class="timer">Recording ${fmt(rec.seconds)}</span><button class="btn" data-act="stop">Stop</button></div></div>`;
   return `<div class="rec-row wrap">
     <audio controls src="${rec.url}"></audio>
     <button class="btn" data-act="start">Re-record</button>
-    <button class="btn primary" data-act="send">Seal it on the tape</button>
+    <button class="btn primary" data-act="send">Add my answer</button>
   </div>`;
 }
 
@@ -230,16 +235,52 @@ async function startRec(qid) {
   rec.mr.ondataavailable = (e) => e.data.size && rec.chunks.push(e.data);
   rec.mr.onstop = () => {
     stream.getTracks().forEach((t) => t.stop());
+    if (rec.ctx) { rec.ctx.close(); rec.ctx = null; }
     rec.blob = new Blob(rec.chunks, { type: rec.mr.mimeType || 'audio/webm' });
     rec.url = URL.createObjectURL(rec.blob);
     rec.state = 'ready';
     refreshRecorder(rec.qid);
   };
   rec.mr.start();
+  startWave(stream);
   clearInterval(rec.timer);
   rec.timer = setInterval(() => { rec.seconds = Math.round((Date.now() - rec.start) / 1000); const t = document.querySelector('.recorder .timer'); if (t) t.textContent = `Recording ${fmt(rec.seconds)}`; }, 500);
   if (prev && prev !== qid) refreshRecorder(prev);
   refreshRecorder(qid);
+}
+
+function startWave(stream) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const data = new Uint8Array(analyser.fftSize);
+    const history = [];
+    rec.ctx = ctx;
+    const draw = () => {
+      if (rec.state !== 'recording') return;
+      const c = document.querySelector('.recorder canvas.wave');
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
+      history.push(Math.min(1, Math.sqrt(sum / data.length) * 4));
+      if (c) {
+        const g = c.getContext('2d');
+        const bars = 64, bw = c.width / bars;
+        while (history.length > bars) history.shift();
+        g.clearRect(0, 0, c.width, c.height);
+        g.fillStyle = '#c9521f';
+        history.forEach((lvl, i) => {
+          const h = Math.max(4, lvl * c.height);
+          const x = c.width - (history.length - i) * bw;
+          g.fillRect(x + 2, (c.height - h) / 2, bw - 4, h);
+        });
+      }
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  } catch (e) { console.warn('wave', e); }
 }
 
 function stopRec() {
@@ -250,7 +291,7 @@ function stopRec() {
 
 async function sendRec(tapeId) {
   const btn = document.querySelector('.recorder [data-act="send"]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Sealing…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
   const type = rec.blob.type || 'audio/webm';
   const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
   const path = `${me.code}/${tapeId}/${crypto.randomUUID()}.${ext}`;
@@ -259,7 +300,7 @@ async function sendRec(tapeId) {
   const { error } = await sb.from('answers').insert({ family_code: me.code, tape_id: tapeId, question_id: rec.qid, name: me.name, audio_path: path, seconds: rec.seconds });
   if (error) throw error;
   Object.assign(rec, { qid: null, mr: null, chunks: [], blob: null, url: null, state: 'idle' });
-  toast('Sealed. It plays on release day.');
+  toast('Saved. Everyone hears it when the tape is released.');
   renderWeek().catch(fail);
 }
 
@@ -294,7 +335,7 @@ async function renderTape() {
       return `<article class="card q">
         <p class="track">Track ${i + 1} · asked by ${esc(q.asked_by)}</p>
         <h3>${esc(q.text)}</h3>
-        ${q.photo_path ? `<img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy">` : ''}
+        ${q.photo_path ? `<button type="button" class="photo-btn" data-full="${esc(audioUrl(q.photo_path))}" aria-label="View the full photo"><img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy"><span class="expand">Tap to view full photo</span></button>` : ''}
         ${ans.length ? ans.map((a) => `<div class="answer">
           <button class="play" data-src="${esc(audioUrl(a.audio_path))}" data-who="${esc(a.name)}" data-q="${esc(q.text)}" aria-label="Play ${esc(a.name)}'s answer">▶</button>
           <span class="who-name">${esc(a.name)}</span><span class="muted">${fmt(a.seconds)}</span>
@@ -323,8 +364,20 @@ player.onended = () => {
   document.querySelector('#deckCassette .cassette')?.classList.remove('spin');
 };
 
+// ---------- photo viewer ----------
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('.photo-btn');
+  if (!b) return;
+  const box = document.createElement('div');
+  box.className = 'lightbox';
+  box.innerHTML = `<img src="${b.dataset.full}" alt="Full photo"><button class="btn" aria-label="Close photo">Close</button>`;
+  box.onclick = () => box.remove();
+  document.body.appendChild(box);
+});
+
 // ---------- shell ----------
 function setView(v) {
+  if (!me) return renderJoin();
   view = v;
   player.pause();
   tabs.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === (v === 'tape' ? 'shelf' : v)));
