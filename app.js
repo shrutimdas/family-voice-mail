@@ -71,9 +71,11 @@ function renderJoin() {
   whoEl.innerHTML = '';
   app.innerHTML = `
   <section class="join">
-    ${cassette('Family Tapes', 'side A', true)}
-    <h1>Your family's voices, one tape a week.</h1>
-    <p class="lede">Ask each other the questions you never get to on calls. Everyone records an answer. On release day, the tape drops for the whole family.</p>
+    <div class="join-text">
+      <h1>Your family's voices, one tape a week.</h1>
+      <p class="lede">Ask each other the questions you never get to on calls. Everyone records an answer. On release day, the tape drops for the whole family.</p>
+    </div>
+    <div class="join-tape">${cassette('Family Tapes', 'side A')}</div>
     <form id="joinForm" class="card form">
       <label>Family code<span class="code-row"><input name="code" id="codeInput" required placeholder="e.g. DAS-TAPES-4821" autocomplete="off"><button type="button" class="btn small" id="genCode">Make me a code</button></span></label>
       <label>Your name<input name="name" required placeholder="Your first name" autocomplete="off"></label>

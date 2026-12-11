@@ -66,7 +66,11 @@ input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--acc
   background: radial-gradient(circle, rgba(59,52,48,.7) 0 18%, transparent 19%), conic-gradient(#fff6ec 0 30deg, #d9cbb8 30deg 60deg, #fff6ec 60deg 150deg, #d9cbb8 150deg 180deg, #fff6ec 180deg 270deg, #d9cbb8 270deg 300deg, #fff6ec 300deg); }
 .spin .reel { animation: spin 1.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.join { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; padding-top: 8px; }
+.join { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text tape" "form form"; gap: 18px 24px; align-items: center; padding-top: 8px; }
+.join-text { grid-area: text; }
+.join-tape { grid-area: tape; }
+.join .form { grid-area: form; }
+@media (max-width: 560px) { .join { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "form" "tape"; } .join-tape { justify-self: center; } }
 .hero { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
 .hero > div:last-child { flex: 1 1 240px; }
 .code-row { display: flex; gap: 8px; }
@@ -327,9 +331,11 @@ function renderJoin() {
   whoEl.innerHTML = '';
   app.innerHTML = `
   <section class="join">
-    ${cassette('Family Tapes', 'side A', true)}
-    <h1>Your family's voices, one tape a week.</h1>
-    <p class="lede">Ask each other the questions you never get to on calls. Everyone records an answer. On release day, the tape drops for the whole family.</p>
+    <div class="join-text">
+      <h1>Your family's voices, one tape a week.</h1>
+      <p class="lede">Ask each other the questions you never get to on calls. Everyone records an answer. On release day, the tape drops for the whole family.</p>
+    </div>
+    <div class="join-tape">${cassette('Family Tapes', 'side A')}</div>
     <form id="joinForm" class="card form">
       <label>Family code<span class="code-row"><input name="code" id="codeInput" required placeholder="e.g. DAS-TAPES-4821" autocomplete="off"><button type="button" class="btn small" id="genCode">Make me a code</button></span></label>
       <label>Your name<input name="name" required placeholder="Your first name" autocomplete="off"></label>
