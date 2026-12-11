@@ -34,7 +34,7 @@ function toast(msg) {
   setTimeout(() => t.remove(), 3200);
 }
 
-const FADED = ['#e9b8ae', '#b7cdd6', '#c9d3b1', '#ecd79f', '#d2c3dc', '#f0c9a4'];
+const FADED = ['#ffb59f', '#a9d3ef', '#bfe3a0', '#ffd98a', '#d9bdf2', '#ff9fc0'];
 const tapeColor = (n) => FADED[((n || 1) - 1) % FADED.length];
 function cassette(label, sub, big = false, spinning = false, n = 1) {
   return `<div class="cassette ${big ? 'big' : ''} ${spinning ? 'spin' : ''}" style="--label:${tapeColor(n)}">
