@@ -34,8 +34,10 @@ function toast(msg) {
   setTimeout(() => t.remove(), 3200);
 }
 
-function cassette(label, sub, big = false, spinning = false) {
-  return `<div class="cassette ${big ? 'big' : ''} ${spinning ? 'spin' : ''}">
+const FADED = ['#e9b8ae', '#b7cdd6', '#c9d3b1', '#ecd79f', '#d2c3dc', '#f0c9a4'];
+const tapeColor = (n) => FADED[((n || 1) - 1) % FADED.length];
+function cassette(label, sub, big = false, spinning = false, n = 1) {
+  return `<div class="cassette ${big ? 'big' : ''} ${spinning ? 'spin' : ''}" style="--label:${tapeColor(n)}">
     <div class="label"><span class="l1">${esc(label)}</span><span class="l2">${esc(sub)}</span></div>
     <div class="window"><span class="reel"></span><span class="tape-line"></span><span class="reel"></span></div>
   </div>`;
@@ -100,7 +102,7 @@ async function renderWeek() {
   const total = answers.length;
   app.innerHTML = `
   <section class="hero">
-    ${cassette(`Tape #${tape.number}`, 'recording now', true)}
+    ${cassette(`Tape #${tape.number}`, 'recording now…', true, false, tape.number)}
     <div>
       <p class="eyebrow">This week</p>
       <h1>Tape #${tape.number} is recording</h1>
@@ -123,15 +125,16 @@ async function renderWeek() {
     <button class="btn primary" id="askBtn">Add to this week's tape</button>
   </form>
 
-  <section class="questions">
+  <section class="questions jcard">
+    <div class="jcard-head"><span>Side A</span><span>Tape #${tape.number}</span></div>
     ${questions.length === 0 ? `<p class="empty">No questions yet. Ask the first one.</p>` : ''}
     ${questions.map((q, i) => {
       const ans = byQ(q.id);
       const mine = ans.find((a) => a.name === me.name);
-      return `<article class="card q">
+      return `<article class="q">
         <p class="track">Track ${i + 1} · asked by ${esc(q.asked_by)}</p>
         <h3>${esc(q.text)}</h3>
-        ${q.photo_path ? `<button type="button" class="photo-btn" data-full="${esc(audioUrl(q.photo_path))}" aria-label="View the full photo"><img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy"><span class="expand">Tap to view full photo</span></button>` : ''}
+        ${q.photo_path ? `<button type="button" class="photo-btn" data-full="${esc(audioUrl(q.photo_path))}" aria-label="View the full photo"><img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy"><span class="expand">from ${esc(q.asked_by)} · tap to open</span></button>` : ''}
         <div class="chips">${ans.length ? ans.map((a) => `<span class="chip">${esc(a.name)} answered</span>`).join('') : '<span class="muted">No answers yet</span>'}</div>
         ${mine ? `<p class="done">Your answer is saved (${fmt(mine.seconds)}). Everyone hears it when the tape is released.</p>`
           : `<div class="recorder" data-q="${q.id}">${recorderUI(q.id)}</div>`}
@@ -193,12 +196,22 @@ async function renderWeek() {
 
 function recorderUI(qid) {
   const active = rec.qid === qid;
-  if (!active || rec.state === 'idle') return `<button class="btn rec" data-act="start">● Record my answer</button>`;
-  if (rec.state === 'recording') return `<div class="rec-live"><canvas class="wave" width="640" height="72" aria-label="Live voice level"></canvas><div class="rec-row"><span class="pulse"></span><span class="timer">Recording ${fmt(rec.seconds)}</span><button class="btn" data-act="stop">Stop</button></div></div>`;
-  return `<div class="rec-row wrap">
-    <audio controls src="${rec.url}"></audio>
-    <button class="btn" data-act="start">Re-record</button>
-    <button class="btn primary" data-act="send">Add my answer</button>
+  const st = active ? rec.state : 'idle';
+  const spinning = st === 'recording';
+  const status = st === 'recording' ? `<span class="pulse"></span><span class="timer">REC ${fmt(rec.seconds)}</span>`
+    : st === 'ready' ? `<span class="timer">Your answer · ${fmt(rec.seconds)}</span>` : `<span class="timer">Press REC and just talk</span>`;
+  return `<div class="deck-rec ${spinning ? 'spin' : ''}">
+    <div class="deck-top">
+      <div class="deck-window"><span class="reel"></span><span class="tape-line"></span><span class="reel"></span></div>
+      <div class="deck-status">${status}</div>
+    </div>
+    ${st === 'recording' ? `<canvas class="wave" width="640" height="72" aria-label="Live voice level"></canvas>` : ''}
+    <div class="keys">
+      <button class="key rec-key" data-act="start" ${st === 'recording' ? 'disabled aria-pressed="true"' : ''}><span class="kdot"></span>${st === 'ready' ? 'Redo' : 'Rec'}</button>
+      <button class="key" data-act="stop" ${st === 'recording' ? '' : 'disabled'}>■ Stop</button>
+      <button class="key" data-act="preview" ${st === 'ready' ? '' : 'disabled'}>▶ Play</button>
+    </div>
+    ${st === 'ready' ? `<audio class="rec-audio" src="${rec.url}"></audio><button class="btn primary add" data-act="send">Add my answer to the tape</button>` : ''}
   </div>`;
 }
 
@@ -216,6 +229,13 @@ function bindRecorders(tapeId) {
       if (act === 'start') startRec(qid).catch(fail);
       if (act === 'stop') stopRec();
       if (act === 'send') sendRec(tapeId).catch(fail);
+      if (act === 'preview') {
+        const a = el.querySelector('.rec-audio');
+        const deck = el.querySelector('.deck-rec');
+        if (!a) return;
+        if (a.paused) { a.play(); deck.classList.add('spin'); a.onended = () => deck.classList.remove('spin'); }
+        else { a.pause(); deck.classList.remove('spin'); }
+      }
     };
   });
 }
@@ -311,8 +331,10 @@ async function renderShelf() {
   <section class="shelf-head"><p class="eyebrow">Shelf</p><h1>Every tape your family has made</h1></section>
   ${tapes.length === 0 ? `<p class="empty">No tapes released yet. Record this week's, then release it.</p>` : ''}
   <section class="shelf">
-    ${tapes.map((t) => `<button class="shelf-item" data-tape="${t.id}">
-      ${cassette(`Tape #${t.number}`, new Date(t.released_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }))}
+    ${tapes.map((t, i) => `<button class="spine" data-tape="${t.id}" style="--label:${tapeColor(t.number)};--tilt:${[0.4, -0.3, 0.2, -0.5, 0.3][i % 5]}deg">
+      <span class="spine-hole"></span>
+      <span class="spine-label"><span class="spine-title">Tape #${t.number}</span><span class="spine-date">${new Date(t.released_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span></span>
+      <span class="spine-hole"></span>
     </button>`).join('')}
   </section>`;
   app.querySelectorAll('[data-tape]').forEach((b) => (b.onclick = () => { openTapeId = b.dataset.tape; setView('tape'); }));
@@ -326,16 +348,17 @@ async function renderTape() {
   app.innerHTML = `
   <button class="back" id="backBtn">← Shelf</button>
   <section class="deck">
-    <div id="deckCassette">${cassette(`Tape #${tape.number}`, date, true)}</div>
+    <div id="deckCassette">${cassette(`Tape #${tape.number}`, date, true, false, tape.number)}</div>
     <p id="nowPlaying" class="now">Press play on any answer</p>
   </section>
-  <section class="questions">
+  <section class="questions jcard">
+    <div class="jcard-head"><span>Side A</span><span>Tape #${tape.number}</span></div>
     ${questions.map((q, i) => {
       const ans = answers.filter((a) => a.question_id === q.id);
-      return `<article class="card q">
+      return `<article class="q">
         <p class="track">Track ${i + 1} · asked by ${esc(q.asked_by)}</p>
         <h3>${esc(q.text)}</h3>
-        ${q.photo_path ? `<button type="button" class="photo-btn" data-full="${esc(audioUrl(q.photo_path))}" aria-label="View the full photo"><img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy"><span class="expand">Tap to view full photo</span></button>` : ''}
+        ${q.photo_path ? `<button type="button" class="photo-btn" data-full="${esc(audioUrl(q.photo_path))}" aria-label="View the full photo"><img class="q-photo" src="${esc(audioUrl(q.photo_path))}" alt="Photo shared with this question" loading="lazy"><span class="expand">from ${esc(q.asked_by)} · tap to open</span></button>` : ''}
         ${ans.length ? ans.map((a) => `<div class="answer">
           <button class="play" data-src="${esc(audioUrl(a.audio_path))}" data-who="${esc(a.name)}" data-q="${esc(q.text)}" aria-label="Play ${esc(a.name)}'s answer">▶</button>
           <span class="who-name">${esc(a.name)}</span><span class="muted">${fmt(a.seconds)}</span>
